@@ -49,13 +49,15 @@ async function refresh() {
     ? `Calibrated: your openness ${s.baseline_open}, closed below ${s.threshold}` : 'Not calibrated (default threshold 0.5)');
   $('calibBtn').disabled = s.calibrating;
 
-  // emergency alert status (feature 11)
-  const t = s.telegram || {};
-  if (t.sending) $('tgMsg').textContent = 'Sending…';
-  else if (t.last_error) $('tgMsg').textContent = 'Last send failed: ' + t.last_error;
-  else if (t.last_sent) $('tgMsg').textContent = 'Last message sent at ' + new Date(t.last_sent * 1000).toLocaleTimeString();
-  else $('tgMsg').textContent = t.enabled ? (t.configured ? `Armed · ${s.critical_recent} critical alarm(s) in last 10 min`
-    : 'Enabled, but token / chat id missing') : 'Disabled';
+  // emergency alert status (feature 11): one line per channel
+  const a = s.alerts || {}, ch = a.channels || {};
+  const chanMsg = (c, missing) => !c ? '' : c.sending ? 'Sending…'
+    : c.last_error && c.configured ? 'Last send failed: ' + c.last_error
+    : c.last_sent ? 'Last message sent at ' + new Date(c.last_sent * 1000).toLocaleTimeString()
+    : !c.configured ? missing
+    : a.enabled ? `Armed · ${s.critical_recent} critical alarm(s) in last 10 min` : 'Ready for SOS · automatic alerts off';
+  $('tgMsg').textContent = chanMsg(ch.Telegram, 'Not set up: bot token and chat id missing');
+  $('emMsg').textContent = chanMsg(ch.Email, 'Not set up: Gmail, App Password and recipient missing');
 
   $('log').innerHTML = (s.events || []).map(e =>
     `<tr><td>${e.time}</td><td>${e.event}</td><td>${e.detail}</td></tr>`).join('')
@@ -83,9 +85,24 @@ $('pauseBtn').onclick = () => post('/api/pause', {paused: $('pauseBtn').textCont
 
 function showTelegram(c) {
   $('tgEnabled').checked = c.enabled; $('tgChat').value = c.chat_id; $('tgAfter').value = c.emergency_after;
+  $('tgUnresp').value = c.unresponsive_seconds;
   $('tgToken').value = ''; $('tgToken').placeholder = c.token_saved ? 'saved (leave blank to keep)' : 'from @BotFather';
 }
 fetch('/api/telegram').then(r => r.json()).then(showTelegram);
 $('tgSave').onclick = () => post('/api/telegram', {enabled: $('tgEnabled').checked, bot_token: $('tgToken').value,
-  chat_id: $('tgChat').value, emergency_after: +$('tgAfter').value}).then(showTelegram);
+  chat_id: $('tgChat').value, emergency_after: +$('tgAfter').value,
+  unresponsive_seconds: +$('tgUnresp').value}).then(showTelegram);
+$('sosBtn').onclick = () => {
+  if (!confirm('Send an SOS emergency message now?')) return;
+  post('/api/sos').then(r => alert(r.ok ? 'SOS sent.' : 'SOS not sent: ' + r.error));
+};
 $('tgTest').onclick = () => post('/api/telegram/test').then(r => { if (!r.ok) $('tgMsg').textContent = r.error; });
+
+function showEmail(c) {
+  $('emAddr').value = c.address; $('emTo').value = c.to;
+  $('emPass').value = ''; $('emPass').placeholder = c.password_saved ? 'saved (leave blank to keep)' : '16 letters from Google';
+}
+fetch('/api/email').then(r => r.json()).then(showEmail);
+$('emSave').onclick = () => post('/api/email', {address: $('emAddr').value, app_password: $('emPass').value,
+  to: $('emTo').value}).then(showEmail);
+$('emTest').onclick = () => post('/api/email/test').then(r => { if (!r.ok) $('emMsg').textContent = r.error; });

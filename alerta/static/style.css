@@ -49,9 +49,9 @@ main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr)
 .bar div { height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .15s; }
 .bar i { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--l2); }
 
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .row { display: flex; align-items: center; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
-.row > span:first-child { min-width: 70px; color: var(--muted); }
+.row > span:first-child { min-width: 92px; color: var(--muted); }
 input[type=text], input[type=password], input[type=number] { background: #0f1319; color: var(--text);
   border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; flex: 1; min-width: 0; }
 input[type=number] { flex: 0 0 70px; }
@@ -63,6 +63,7 @@ input[type=range] { flex: 1; accent-color: var(--accent); }
 .btn:hover { border-color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.ghost { background: transparent; }
+.btn.sos { background: var(--l3); border-color: var(--l3); color: #fff; font-weight: 700; margin-left: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { background: transparent; color: var(--muted); border: 0; padding: 6px 12px; cursor: pointer; font: inherit; }
 .seg button.on { background: var(--accent); color: #fff; }

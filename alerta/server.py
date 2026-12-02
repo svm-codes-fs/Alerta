@@ -9,7 +9,7 @@ import webbrowser
 from flask import Flask, Response, jsonify, render_template, request
 
 from . import ROOT, config
-from .alerts import AlarmPlayer, TelegramNotifier
+from .alerts import AlarmPlayer, Notifiers
 from .detector import Detector
 
 app = Flask(__name__)
@@ -87,20 +87,56 @@ def telegram():
             cfg['telegram_chat_id'] = str(d['chat_id']).strip()
         if 'emergency_after' in d:
             cfg['emergency_after'] = min(10, max(1, int(d['emergency_after'])))
+        if 'unresponsive_seconds' in d:
+            cfg['unresponsive_seconds'] = min(60.0, max(5.0, float(d['unresponsive_seconds'])))
         if d.get('forget_token'):
             cfg['telegram_bot_token'] = ''
         config.save(cfg)
     # the token itself is never sent back to the browser
     return jsonify(enabled=cfg['telegram_enabled'], token_saved=bool(cfg['telegram_bot_token']),
-                   chat_id=cfg['telegram_chat_id'], emergency_after=cfg['emergency_after'])
+                   chat_id=cfg['telegram_chat_id'], emergency_after=cfg['emergency_after'],
+                   unresponsive_seconds=cfg['unresponsive_seconds'])
+
+
+@app.route('/api/sos', methods=['POST'])
+def sos():
+    ok = detector.send_emergency('Alerta SOS: the driver pressed the SOS button.', manual=True)
+    return jsonify(ok=ok, error=detector.notifier.last_error)
 
 
 @app.route('/api/telegram/test', methods=['POST'])
 def telegram_test():
     with detector.lock:
         jpeg = detector.jpeg
-    ok = detector.notifier.send('Alerta test message: emergency alerts are set up correctly.', jpeg)
-    return jsonify(ok=ok, error=detector.notifier.last_error)
+    tg = detector.notifier.telegram
+    ok = tg.send('Alerta test message: Telegram emergency alerts are set up correctly.', jpeg)
+    return jsonify(ok=ok, error=tg.last_error)
+
+
+@app.route('/api/email', methods=['GET', 'POST'])
+def email():
+    if request.method == 'POST':
+        d = request.get_json(force=True)
+        if 'address' in d:
+            cfg['email_address'] = str(d['address']).strip()
+        if d.get('app_password'):  # blank keeps the saved password
+            cfg['email_app_password'] = d['app_password'].replace(' ', '').strip()
+        if 'to' in d:
+            cfg['email_to'] = str(d['to']).strip()
+        if d.get('forget_password'):
+            cfg['email_app_password'] = ''
+        config.save(cfg)
+    # the App Password itself is never sent back to the browser
+    return jsonify(address=cfg['email_address'], password_saved=bool(cfg['email_app_password']), to=cfg['email_to'])
+
+
+@app.route('/api/email/test', methods=['POST'])
+def email_test():
+    with detector.lock:
+        jpeg = detector.jpeg
+    em = detector.notifier.email
+    ok = em.send('Alerta test message: email emergency alerts are set up correctly.', jpeg)
+    return jsonify(ok=ok, error=em.last_error)
 
 
 def main():
@@ -112,7 +148,7 @@ def main():
     args = ap.parse_args()
 
     alarm = AlarmPlayer(cfg, os.path.join(ROOT, 'alarm.wav'))
-    detector = Detector(cfg, alarm, TelegramNotifier(cfg), camera_index=args.camera)
+    detector = Detector(cfg, alarm, Notifiers(cfg), camera_index=args.camera)
     detector.start()
     logging.getLogger('werkzeug').setLevel(logging.ERROR)  # hide the per-request lines (status is polled 4x/s)
     url = f'http://127.0.0.1:{args.port}'

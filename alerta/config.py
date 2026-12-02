@@ -14,10 +14,14 @@ DEFAULTS = {
     'distraction_seconds': 2.0,    # no face for this long -> distraction alert (feature 6)
     'closed_threshold': 0.5,       # eye counts as closed when P(open) < this (feature 8 tunes it)
     'baseline_open': None,         # your normal P(open), measured by calibration
-    'telegram_enabled': False,     # emergency notification (feature 11)
+    'telegram_enabled': False,     # automatic emergency alerts by Telegram / email (feature 11)
     'telegram_bot_token': '',
     'telegram_chat_id': '',
+    'email_address': '',           # Gmail account that sends the emergency email
+    'email_app_password': '',      # its 16-character Google App Password (never your normal password)
+    'email_to': '',                # recipients, comma separated
     'emergency_after': 2,          # critical alarms within 10 minutes before notifying
+    'unresponsive_seconds': 10.0,  # eyes closed / no face this long -> immediate emergency alert
 }
 
 

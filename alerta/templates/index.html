@@ -25,6 +25,7 @@
     </div>
     <div class="video-foot">
       <span><button id="pauseBtn" class="btn">Pause camera</button>
+        <button id="sosBtn" class="btn sos" title="Send an emergency message now">SOS</button>
         <label class="check mirror"><input type="checkbox" id="mirror"> Mirror view</label></span>
       <span class="muted" id="session">Session 0.0 min · 0 alarms</span>
     </div>
@@ -79,14 +80,28 @@
 
   <div class="card">
     <h3>Emergency alert <span class="tag">Telegram</span></h3>
-    <p class="muted">Sends a message with a camera snapshot after repeated critical (level 3) alarms within 10 minutes.</p>
-    <div class="row"><label class="check"><input type="checkbox" id="tgEnabled"> Enabled</label></div>
+    <p class="muted">Sends a message with a camera snapshot after repeated critical (level 3) alarms within 10 minutes.
+      These settings also apply to the email alert.</p>
+    <div class="row"><label class="check"><input type="checkbox" id="tgEnabled"> Automatic alerts enabled</label></div>
     <div class="row"><span>Bot token</span><input type="password" id="tgToken" placeholder="from @BotFather" autocomplete="off"></div>
     <div class="row"><span>Chat id</span><input type="text" id="tgChat" placeholder="e.g. 123456789"></div>
     <div class="row"><span>Alert after</span><input type="number" id="tgAfter" min="1" max="10"> <span>critical alarms</span></div>
+    <div class="row"><span>Unresponsive</span><input type="number" id="tgUnresp" min="5" max="60"> <span>s eyes closed / no face → alert at once</span></div>
     <button id="tgSave" class="btn primary">Save</button>
     <button id="tgTest" class="btn ghost">Send test</button>
     <p id="tgMsg" class="sub"></p>
+  </div>
+
+  <div class="card">
+    <h3>Emergency alert <span class="tag">Email</span></h3>
+    <p class="muted">Sends the same alerts (and SOS) as an email with the snapshot attached, through Gmail.
+      Needs a Google <em>App Password</em>, not your normal password.</p>
+    <div class="row"><span>Gmail</span><input type="text" id="emAddr" placeholder="you@gmail.com" autocomplete="off"></div>
+    <div class="row"><span>App Password</span><input type="password" id="emPass" placeholder="16 letters from Google" autocomplete="off"></div>
+    <div class="row"><span>Send to</span><input type="text" id="emTo" placeholder="a@gmail.com, b@gmail.com"></div>
+    <button id="emSave" class="btn primary">Save</button>
+    <button id="emTest" class="btn ghost">Send test</button>
+    <p id="emMsg" class="sub"></p>
   </div>
 </section>
 

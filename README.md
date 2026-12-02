@@ -25,20 +25,24 @@ The dashboard shows the live camera with face/eye boxes, the driver state, and t
 | 6 | **Distraction alert** | No face in view for N seconds (default 2) → "LOOK AT THE ROAD" + alarm, stronger after 2N seconds |
 | 8 | **Personal calibration** | 5 s of normal looking → your eye openness is measured and the closed-eye threshold set to 60 % of it (max 0.5) |
 | 9 | **Night mode** | CLAHE contrast enhancement before detection; Off / On / Auto (turns on when the image is dark) |
-| 11 | **Emergency alert** | After N critical (level 3) alarms within 10 minutes, a Telegram bot sends a message with a camera snapshot (5 min cooldown) |
+| 11 | **Emergency alert** | After N critical (level 3) alarms within 10 minutes, or when the driver is unresponsive, a message with a camera snapshot goes out by Telegram and/or Gmail (5 min cooldown). The **SOS** button sends one at once |
 
 Every alarm is listed in the event log and saved to `logs/session_<date>.csv`.
-Settings are stored in `config.json` (not committed, it can hold your Telegram bot token).
+Settings are stored in `config.json` (not committed, it can hold your Telegram bot token and Gmail App Password).
 
 **Telegram setup (optional):** message `@BotFather` on Telegram → `/newbot` → copy the bot token. Send your new bot any
 message, open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `"chat":{"id": ...}`. Enter both on the
-dashboard, tick *Enabled*, press *Save*, then *Send test*.
+dashboard, tick *Automatic alerts enabled*, press *Save*, then *Send test*.
+
+**Email setup (optional):** turn on 2-Step Verification for the sending Google account, create an App Password at
+https://myaccount.google.com/apppasswords, then enter the Gmail address, the 16-letter App Password and the
+recipients (comma separated) in the dashboard's Email card, press *Save*, then *Send test*.
 
 ### How it is built
 ```
 run_dashboard.py         starts everything
 alerta/detector.py       webcam loop: Haar face + eyes -> CNN (models/cnnCat2.h5) -> features 1, 4, 6, 8, 9, 11
-alerta/alerts.py         escalating alarm (pygame) + Telegram notifier
+alerta/alerts.py         escalating alarm (pygame) + Telegram and Gmail notifiers
 alerta/server.py         Flask: dashboard page, MJPEG video stream, JSON API
 alerta/templates, static dashboard page (HTML/CSS/JS, no internet needed)
 ```

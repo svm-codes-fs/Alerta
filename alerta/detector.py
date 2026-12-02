@@ -59,6 +59,7 @@ class Detector:
         self.level_since = None
         self.critical_times = collections.deque()  # times of recent level-3 alarms
         self.alarms_total = 0
+        self.unresponsive_sent = False             # one emergency message per unresponsive episode
         self.calib = None                          # {'start': t, 'samples': [...]} while calibrating
         self.calib_message = ''
         self.fps = 0.0
@@ -178,12 +179,12 @@ class Detector:
             self.closed_since = None
         while self.blinks and t - self.blinks[0][0] > BLINK_WINDOW:
             self.blinks.popleft()
-        closed_for = t - self.closed_since if self.closed_since else 0.0
+        closed_for = t - self.closed_since if self.closed_since is not None else 0.0
 
         # feature 1: alarm level rises with how long the eyes stay closed
         level = next((lv for secs, lv in ALARM_STEPS if closed_for >= secs), 0)
         # feature 6: distraction - face out of view too long
-        no_face_for = t - self.no_face_since if self.no_face_since else 0.0
+        no_face_for = t - self.no_face_since if self.no_face_since is not None else 0.0
         limit = self.cfg['distraction_seconds']
         distracted = no_face_for >= limit
         if distracted:
@@ -191,6 +192,17 @@ class Detector:
         if self.calib is not None:
             level = 0
         self._set_level(level, t, frame, 'Distracted' if distracted and closed_for < 1.0 else 'Drowsy')
+
+        # driver unresponsive: eyes closed or face gone for a long time -> emergency alert right away
+        limit = self.cfg['unresponsive_seconds']
+        if self.calib is None and (closed_for >= limit or no_face_for >= limit):
+            if not self.unresponsive_sent:
+                self.unresponsive_sent = True
+                what = f'eyes closed for {closed_for:.0f} s' if closed_for >= limit else f'no face for {no_face_for:.0f} s'
+                self._log('Driver unresponsive', what)
+                self.send_emergency(f'Alerta EMERGENCY: driver unresponsive ({what}).', frame)
+        else:
+            self.unresponsive_sent = False
 
         self._draw(frame, closed, closed_for, distracted, night)
         self.status = self._make_status(t, face_found, eyes_found, closed, closed_for, distracted, no_face_for,
@@ -239,8 +251,26 @@ class Detector:
             ok, buf = cv2.imencode('.jpg', frame)
             text = (f"Alerta emergency: the driver had {len(self.critical_times)} critical drowsiness alarms "
                     f"in the last 10 minutes ({datetime.datetime.now():%d %b %Y %H:%M}).")
-            self.notifier.send(text, buf.tobytes() if ok else None)
-            self._log('Emergency alert sent', 'Telegram message with snapshot')
+            sent = self.notifier.send(text, buf.tobytes() if ok else None)
+            self._log('Emergency alert sent', ' + '.join(sent) + ' with snapshot')
+
+    def send_emergency(self, text, frame=None, manual=False):
+        """Immediate emergency message (unresponsive driver or SOS button), no cooldown.
+        Automatic alerts need the alert enabled; the SOS button only needs the bot set up."""
+        if not manual and not self.cfg['telegram_enabled']:
+            self._log('Emergency alert not sent', "automatic alerts are off (tick 'Automatic alerts enabled')")
+            return False
+        if frame is None:
+            with self.lock:
+                jpeg = self.jpeg
+        else:
+            ok, buf = cv2.imencode('.jpg', frame)
+            jpeg = buf.tobytes() if ok else None
+        stamped = f'{text} ({datetime.datetime.now():%d %b %Y %H:%M:%S})'
+        sent = self.notifier.send(stamped, jpeg)
+        self._log('SOS sent' if manual else 'Emergency alert sent',
+                  ' + '.join(sent) + ' with snapshot' if sent else f'not sent: {self.notifier.last_error}')
+        return bool(sent)
 
     def _draw(self, frame, closed, closed_for, distracted, night):
         h, w = frame.shape[:2]
@@ -279,7 +309,8 @@ class Detector:
     def get_status(self):
         s = dict(self.status) or {'error': self.error or 'Starting camera...', 'level': 0, 'level_name': 'Alert'}
         s.update(error=self.error or s.get('error', ''), paused=self.paused, events=list(self.events)[:30],
-                 telegram={'enabled': self.cfg['telegram_enabled'], 'configured': self.notifier.configured,
-                           'last_sent': self.notifier.last_sent, 'last_error': self.notifier.last_error,
-                           'sending': self.notifier.sending})
+                 alerts={'enabled': self.cfg['telegram_enabled'], 'configured': self.notifier.configured,
+                         'channels': {n: {'configured': c.configured, 'last_sent': c.last_sent,
+                                          'last_error': c.last_error, 'sending': c.sending}
+                                      for n, c in self.notifier.channels.items()}})
         return s
