@@ -23,7 +23,7 @@ The dashboard shows the live camera with face/eye boxes, the driver state, and t
 | 1 | **Escalating alarm** | Eyes closed 1 s / 2 s / 3 s → level 1 / 2 / 3; the alarm gets louder each level (30 % / 65 % / 100 % of the volume slider) |
 | 4 | **Blink-rate monitor** | Closures shorter than 1 s count as blinks: blinks per minute and average blink length over the last minute |
 | 6 | **Distraction alert** | No face in view for N seconds (default 2) → "LOOK AT THE ROAD" + alarm, stronger after 2N seconds |
-| 8 | **Personal calibration** | 5 s of normal looking → your eye openness is measured and the closed-eye threshold set to 60 % of it (max 0.5) |
+| 8 | **Personal calibration** | 3–20 s (slider, default 10 s) of normal looking → your eye openness is measured and the closed-eye threshold set to 60 % of it (max 0.5) |
 | 9 | **Night mode** | CLAHE contrast enhancement before detection; Off / On / Auto (turns on when the image is dark) |
 | 11 | **Emergency alert** | After N critical (level 3) alarms within 10 minutes, or when the driver is unresponsive, a message with a camera snapshot goes out by Telegram and/or Gmail (5 min cooldown). The **SOS** button sends one at once |
 

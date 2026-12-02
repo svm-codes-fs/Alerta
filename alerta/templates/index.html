@@ -57,8 +57,10 @@
 <section class="grid3">
   <div class="card">
     <h3>Calibration</h3>
-    <p class="muted">Look at the camera normally for 5 seconds. Alerta learns how open <em>your</em> eyes usually are,
-      so people with narrower eyes don't get false alarms.</p>
+    <p class="muted">Look at the camera normally for <span id="calibSecsText">10</span> seconds. Alerta learns how open
+      <em>your</em> eyes usually are, so people with narrower eyes don't get false alarms.</p>
+    <div class="row"><span>Duration</span><input type="range" id="calibSecs" min="3" max="20" step="1">
+      <span id="calibSecsVal" class="secs">10 s</span></div>
     <button id="calibBtn" class="btn primary">Calibrate</button>
     <button id="calibReset" class="btn ghost">Reset</button>
     <div class="progress hidden" id="calibProg"><div></div></div>

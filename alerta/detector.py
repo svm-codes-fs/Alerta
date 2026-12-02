@@ -3,7 +3,7 @@
 1  Escalating alarm      eyes closed 1 s / 2 s / 3 s -> alarm level 1 / 2 / 3 (louder each level)
 4  Blink-rate monitor    short closures (< 1 s) counted as blinks: blinks per minute + average length
 6  Distraction alert     no face in view for N seconds -> "look at the road" alarm
-8  Calibration           5 s of normal looking -> personal open/closed threshold
+8  Calibration           3-20 s (default 10) of normal looking -> personal open/closed threshold
 9  Night mode            CLAHE contrast boost, always on or automatic in dark frames
 11 Emergency alert       repeated level-3 alarms -> Telegram message with a snapshot
 """
@@ -26,7 +26,6 @@ LEVEL_NAMES = {0: 'Alert', 1: 'Drowsy', 2: 'Very drowsy', 3: 'Wake up!'}
 LEVEL_COLORS = {1: (0, 200, 255), 2: (0, 120, 255), 3: (0, 0, 255)}  # BGR
 BLINK_MAX = 1.0           # closures shorter than this are blinks
 BLINK_WINDOW = 60.0       # blink rate is measured over the last minute
-CALIB_SECONDS = 5.0
 NIGHT_BRIGHTNESS = 70     # auto night mode below this average gray level
 EMERGENCY_WINDOW = 600.0  # critical alarms counted over the last 10 minutes
 
@@ -71,7 +70,7 @@ class Detector:
         threading.Thread(target=self._loop, daemon=True).start()
 
     def start_calibration(self):
-        self.calib = {'start': time.time(), 'samples': []}
+        self.calib = {'start': time.time(), 'samples': [], 'seconds': float(self.cfg['calib_seconds'])}
         self.calib_message = 'Look at the camera normally with your eyes open...'
 
     def _log(self, event, detail=''):
@@ -214,7 +213,7 @@ class Detector:
         if eyes_found:
             c['samples'].append(self.p_open)
         elapsed = t - c['start']
-        if elapsed >= CALIB_SECONDS and len(c['samples']) >= 10:
+        if elapsed >= c['seconds'] and len(c['samples']) >= 10:
             baseline = float(np.median(c['samples']))
             # closed = clearly below your own normal openness, never stricter than the default 0.5
             threshold = round(min(0.5, max(0.15, 0.6 * baseline)), 3)
@@ -223,7 +222,7 @@ class Detector:
             self.calib = None
             self.calib_message = f'Done: your eye openness {baseline:.2f}, closed below {threshold:.2f}'
             self._log('Calibrated', self.calib_message)
-        elif elapsed >= 3 * CALIB_SECONDS:
+        elif elapsed >= 3 * c['seconds']:
             self.calib = None
             self.calib_message = 'Calibration failed: eyes not found. Face the camera in good light and retry.'
 
@@ -300,7 +299,7 @@ class Detector:
             'avg_blink_ms': round(1000 * sum(d for _, d in self.blinks) / n) if n else None,
             'night_active': night, 'brightness': round(brightness),
             'calibrating': self.calib is not None,
-            'calib_progress': min(1.0, (t - self.calib['start']) / CALIB_SECONDS) if self.calib else None,
+            'calib_progress': min(1.0, (t - self.calib['start']) / self.calib['seconds']) if self.calib else None,
             'calib_message': self.calib_message,
             'alarms_total': self.alarms_total, 'critical_recent': len(self.critical_times),
             'session_minutes': round((t - self.session_start) / 60, 1),

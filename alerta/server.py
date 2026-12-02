@@ -55,12 +55,14 @@ def settings():
             cfg['mirror'] = bool(d['mirror'])
         if 'distraction_seconds' in d:
             cfg['distraction_seconds'] = min(10.0, max(1.0, float(d['distraction_seconds'])))
+        if 'calib_seconds' in d:
+            cfg['calib_seconds'] = min(20.0, max(3.0, float(d['calib_seconds'])))
         if d.get('reset_calibration'):
             cfg.update(closed_threshold=0.5, baseline_open=None)
             detector.calib_message = ''
         config.save(cfg)
     return jsonify({k: cfg[k] for k in ('mirror', 'night_mode', 'volume', 'muted', 'distraction_seconds',
-                                        'closed_threshold', 'baseline_open')})
+                                        'closed_threshold', 'baseline_open', 'calib_seconds')})
 
 
 @app.route('/api/calibrate', methods=['POST'])

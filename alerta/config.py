@@ -14,6 +14,7 @@ DEFAULTS = {
     'distraction_seconds': 2.0,    # no face for this long -> distraction alert (feature 6)
     'closed_threshold': 0.5,       # eye counts as closed when P(open) < this (feature 8 tunes it)
     'baseline_open': None,         # your normal P(open), measured by calibration
+    'calib_seconds': 10.0,         # how long calibration watches your open eyes (3-20 s)
     'telegram_enabled': False,     # automatic emergency alerts by Telegram / email (feature 11)
     'telegram_bot_token': '',
     'telegram_chat_id': '',

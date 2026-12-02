@@ -71,7 +71,14 @@ function showSettings(c) {
   document.querySelectorAll('#night button').forEach(b => b.classList.toggle('on', b.dataset.v === c.night_mode));
   $('volume').value = c.volume; $('muted').checked = c.muted; $('distract').value = c.distraction_seconds;
   $('mirror').checked = c.mirror;
+  $('calibSecs').value = c.calib_seconds; showCalibSecs();
 }
+function showCalibSecs() {
+  $('calibSecsVal').textContent = $('calibSecs').value + ' s';
+  $('calibSecsText').textContent = $('calibSecs').value;
+}
+$('calibSecs').oninput = showCalibSecs;
+$('calibSecs').onchange = () => post('/api/settings', {calib_seconds: +$('calibSecs').value}).then(showSettings);
 fetch('/api/settings').then(r => r.json()).then(showSettings);
 document.querySelectorAll('#night button').forEach(b =>
   b.onclick = () => post('/api/settings', {night_mode: b.dataset.v}).then(showSettings));
