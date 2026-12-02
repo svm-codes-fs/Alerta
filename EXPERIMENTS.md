@@ -21,6 +21,9 @@ only the experiments below were added.
 1. **Baseline** – original pretrained `cnnCat2.h5` evaluated as-is, and the same model retrained with the original settings on DDD.
 2. **Data augmentation** – rotation ±10°, zoom ±10 %, brightness ±20 %, horizontal flip on training images only (`--augment`).
 3. **One parameter change** – learning rate 0.001 → 0.0001 (`--lr 0.0001`), everything else identical.
+4. **Fine-tuning the pretrained model** – start from the original `cnnCat2.h5` weights, freeze the 3 conv layers,
+   train only the dense layers on DDD with learning rate 0.0001 for 5 epochs
+   (`--init-from models/cnnCat2.h5 --freeze-conv --lr 0.0001 --epochs 5`).
 
 ## Results (test set: 14,968 eye crops from 5 unseen subjects)
 
@@ -30,6 +33,7 @@ only the experiments below were added.
 | Baseline (retrained) | **0.5372** | **0.5280** | **0.5506** | **0.5390** |
 | Augmented | 0.4735 | 0.4439 | 0.2817 | 0.3446 |
 | Learning rate 0.0001 | 0.4592 | 0.4339 | 0.3297 | 0.3747 |
+| Fine-tuned cnnCat2.h5 | 0.4480 | 0.4218 | 0.3324 | 0.3718 |
 
 Confusion matrices: `results/cm_*.png` · Training curves: `results/training_curves.png`
 
@@ -43,6 +47,9 @@ Confusion matrices: `results/cm_*.png` · Training curves: `results/training_cur
 - Augmentation lowered training accuracy (98.6 % vs 99.7 %) and gave the lowest validation loss and the single best validation epoch (64.6 % at epoch 9),
   but the final (epoch 15) model was worse on test. A lower learning rate only slowed learning down; it did not
   improve generalisation.
+- Fine-tuning the pretrained `cnnCat2.h5` (frozen conv layers) did not help either: training accuracy rose from
+  78.5 % to 97.7 % in 5 epochs, validation stayed at 46–50 % and test accuracy was 44.8 % (vs 48.2 % before
+  fine-tuning). Transfer learning keeps the pretrained eye features, but it cannot fix noisy labels.
 - Main reason: DDD labels the **whole face** as Drowsy / Non Drowsy, but this model only sees a 24×24 **eye** crop.
   A drowsy driver's eyes are not closed in every frame (the original model judged only 36 % of Drowsy eye crops as closed
   in a check on 600 test faces), so the eye-level labels are noisy.
@@ -60,5 +67,6 @@ python prepare_data.py                      # builds data/train, data/valid, dat
 python model.py --name baseline             # Experiment 1
 python model.py --name augmented --augment  # Experiment 2
 python model.py --name lr0001 --lr 0.0001   # Experiment 3
+python model.py --name finetuned --init-from models/cnnCat2.h5 --freeze-conv --lr 0.0001 --epochs 5   # Experiment 4
 python evaluate.py                          # metrics table, confusion matrices, curves -> results/
 ```

@@ -10,6 +10,8 @@ ap.add_argument('--name', default='baseline')                 # saved as models/
 ap.add_argument('--augment', action='store_true')              # Experiment 2: data augmentation
 ap.add_argument('--lr', type=float, default=0.001)             # Experiment 3: learning rate (Adam default = 0.001)
 ap.add_argument('--epochs', type=int, default=15)
+ap.add_argument('--init-from', default=None)                  # Fine-tuning: start from pretrained weights (e.g. models/cnnCat2.h5)
+ap.add_argument('--freeze-conv', action='store_true')          # Fine-tuning: keep the 3 conv layers fixed, train only the dense layers
 args = ap.parse_args()
 keras.utils.set_random_seed(42)
 
@@ -62,6 +64,15 @@ model = Sequential([
 #output a softmax to squash the matrix into output probabilities
     Dense(2, activation='softmax')
 ])
+
+# Fine-tuning: copy in the pretrained weights instead of starting from random ones
+if args.init_from:
+    from alerta.model_loader import load_eye_model
+    model.set_weights(load_eye_model(args.init_from).get_weights())
+    if args.freeze_conv:
+        for layer in model.layers:
+            if isinstance(layer, Conv2D):
+                layer.trainable = False
 
 model.compile(optimizer=keras.optimizers.Adam(learning_rate=args.lr),loss='categorical_crossentropy',metrics=['accuracy'])
 

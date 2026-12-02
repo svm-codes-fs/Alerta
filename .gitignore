@@ -8,3 +8,5 @@ logs/
 raspberry_pi/eye_model.tflite
 dataset_sample/faces/
 dataset_sample/eye_crops_24x24/
+docs/screenshots/dataset_*.png
+docs/*.pptx
